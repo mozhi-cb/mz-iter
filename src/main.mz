@@ -1,0 +1,223 @@
+# mz_iter - higher-order iteration helpers.
+#
+# Every function validates its arguments first and returns
+# {ok: false, error: "..."} for invalid input; on success it returns the
+# transformed value directly. Predicates/closures are ordinary Mozhi closures
+# passed as arguments.
+
+pub fn any(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "any: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "any: expected a function for f, got " + typeof(f) }
+    }
+    for v in arr {
+        if f(v) { return true }
+    }
+    return false
+}
+
+pub fn all(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "all: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "all: expected a function for f, got " + typeof(f) }
+    }
+    for v in arr {
+        if not f(v) { return false }
+    }
+    return true
+}
+
+pub fn each(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "each: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "each: expected a function for f, got " + typeof(f) }
+    }
+    let n = 0
+    for v in arr {
+        f(v)
+        n += 1
+    }
+    return n
+}
+
+pub fn find(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "find: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "find: expected a function for f, got " + typeof(f) }
+    }
+    for v in arr {
+        if f(v) { return v }
+    }
+    return null
+}
+
+pub fn map_arr(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "map_arr: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "map_arr: expected a function for f, got " + typeof(f) }
+    }
+    let out = []
+    for v in arr {
+        out.push(f(v))
+    }
+    return out
+}
+
+pub fn flat_map(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "flat_map: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "flat_map: expected a function for f, got " + typeof(f) }
+    }
+    let out = []
+    let i = 0
+    for v in arr {
+        let piece = f(v)
+        if typeof(piece) != "array" {
+            return { ok: false, error: "flat_map: function must return an array, got " + typeof(piece) + " for element at index " + string(i) }
+        }
+        for w in piece {
+            out.push(w)
+        }
+        i += 1
+    }
+    return out
+}
+
+pub fn zip_with(a, b, f) {
+    if typeof(a) != "array" {
+        return { ok: false, error: "zip_with: expected an array for a, got " + typeof(a) }
+    }
+    if typeof(b) != "array" {
+        return { ok: false, error: "zip_with: expected an array for b, got " + typeof(b) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "zip_with: expected a function for f, got " + typeof(f) }
+    }
+    let n = len(a)
+    if len(b) < n { n = len(b) }
+    let out = []
+    let i = 0
+    while i < n {
+        out.push(f(a[i], b[i]))
+        i += 1
+    }
+    return out
+}
+
+pub fn chunk_by(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "chunk_by: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "chunk_by: expected a function for f, got " + typeof(f) }
+    }
+    if len(arr) == 0 { return [] }
+    let out = []
+    let cur = []
+    let key = f(arr[0])
+    cur.push(arr[0])
+    let i = 1
+    while i < len(arr) {
+        let v = arr[i]
+        let k2 = f(v)
+        if k2 == key {
+            cur.push(v)
+        } else {
+            out.push(cur)
+            cur = [v]
+            key = k2
+        }
+        i += 1
+    }
+    out.push(cur)
+    return out
+}
+
+pub fn filter_arr(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "filter_arr: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "filter_arr: expected a function for f, got " + typeof(f) }
+    }
+    let out = []
+    for v in arr {
+        if f(v) { out.push(v) }
+    }
+    return out
+}
+
+pub fn find_index(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "find_index: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "find_index: expected a function for f, got " + typeof(f) }
+    }
+    let i = 0
+    for v in arr {
+        if f(v) { return i }
+        i += 1
+    }
+    return -1
+}
+
+pub fn take_while(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "take_while: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "take_while: expected a function for f, got " + typeof(f) }
+    }
+    let out = []
+    for v in arr {
+        if not f(v) { break }
+        out.push(v)
+    }
+    return out
+}
+
+pub fn drop_while(arr, f) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "drop_while: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "drop_while: expected a function for f, got " + typeof(f) }
+    }
+    let out = []
+    let dropped = false
+    for v in arr {
+        if not dropped {
+            if f(v) { continue }
+            dropped = true
+        }
+        out.push(v)
+    }
+    return out
+}
+
+pub fn reduce_arr(arr, f, init) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "reduce_arr: expected an array for arr, got " + typeof(arr) }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "reduce_arr: expected a function for f, got " + typeof(f) }
+    }
+    let acc = init
+    for v in arr {
+        acc = f(acc, v)
+    }
+    return acc
+}

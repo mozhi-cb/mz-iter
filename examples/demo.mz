@@ -1,0 +1,20 @@
+import mz_iter
+
+let nums = [1, 2, 3, 4, 5]
+echo("doubled: " + string(mz_iter.map_arr(nums, fn(x) { return x * 2 })))
+echo("evens: " + string(mz_iter.filter_arr(nums, fn(x) { return x % 2 == 0 })))
+echo("sum: " + string(mz_iter.reduce_arr(nums, fn(acc, x) { return acc + x }, 0)))
+echo("first over 3: " + string(mz_iter.find(nums, fn(x) { return x > 3 })))
+echo("any negative: " + string(mz_iter.any(nums, fn(x) { return x < 0 })))
+echo("all positive: " + string(mz_iter.all(nums, fn(x) { return x > 0 })))
+
+let pairs = mz_iter.zip_with([1, 2, 3], [10, 20, 30], fn(x, y) { return x + y })
+echo("zipped: " + string(pairs))
+
+let words = ["ant", "bat", "axe", "cow"]
+let by_first = mz_iter.chunk_by(words, fn(w) { return w.slice(0, 1) })
+echo("chunks: " + string(by_first))
+
+let counted = { n: 0 }
+mz_iter.each(nums, fn(x) { counted.n = counted.n + x })
+echo("each total: " + string(counted.n))

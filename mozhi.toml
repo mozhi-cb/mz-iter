@@ -1,0 +1,10 @@
+[package]
+name = "mz_iter"
+version = "1.0.0"
+description = "Higher-order iteration helpers (map, filter, reduce and friends) for Mozhi"
+authors = ["mozhi-cb"]
+license = "MIT"
+main = "src/main.mz"
+type = "library"
+
+[dependencies]

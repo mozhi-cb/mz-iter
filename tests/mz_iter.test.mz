@@ -1,0 +1,107 @@
+import mz_iter
+
+# ---------- any / all ----------
+assert_eq(mz_iter.any([1, 2, 3], fn(x) { return x > 2 }), true, "any finds a match")
+assert_eq(mz_iter.any([1, 2], fn(x) { return x > 5 }), false, "any with no match is false")
+assert_eq(mz_iter.any([], fn(x) { return true }), false, "any on empty array is false")
+assert_eq(mz_iter.all([2, 4, 6], fn(x) { return x % 2 == 0 }), true, "all passes when every element matches")
+assert_eq(mz_iter.all([1, 2], fn(x) { return x % 2 == 0 }), false, "all fails on first mismatch")
+assert_eq(mz_iter.all([], fn(x) { return false }), true, "all on empty array is true")
+let bad_any = mz_iter.any("nope", fn(x) { return true })
+assert_eq(bad_any.ok, false, "any rejects non-array input")
+assert(bad_any.error.contains("any"), "any error names the function")
+let bad_all = mz_iter.all([1], "nofn")
+assert_eq(bad_all.ok, false, "all rejects non-function predicate")
+
+# ---------- each ----------
+let total = { n: 0 }
+assert_eq(mz_iter.each([1, 2, 3], fn(x) { total.n = total.n + x }), 3, "each returns the element count")
+assert_eq(total.n, 6, "each invokes the closure for every element")
+assert_eq(mz_iter.each([], fn(x) { return x }), 0, "each on empty array returns 0")
+let bad_each = mz_iter.each(null, fn(x) { return x })
+assert_eq(bad_each.ok, false, "each rejects non-array input")
+assert(bad_each.error.contains("each"), "each error names the function")
+
+# ---------- find / find_index ----------
+assert_eq(mz_iter.find([1, 2, 3], fn(x) { return x > 1 }), 2, "find returns the first match")
+assert_null(mz_iter.find([1, 2], fn(x) { return x > 9 }), "find returns null without a match")
+assert_null(mz_iter.find([], fn(x) { return true }), "find on empty array returns null")
+assert_eq(mz_iter.find_index([1, 2, 3], fn(x) { return x > 1 }), 1, "find_index returns the first matching index")
+assert_eq(mz_iter.find_index([1, 2], fn(x) { return x > 9 }), -1, "find_index returns -1 without a match")
+let bad_find = mz_iter.find("x", fn(x) { return true })
+assert_eq(bad_find.ok, false, "find rejects non-array input")
+let bad_fi = mz_iter.find_index([1], 3)
+assert_eq(bad_fi.ok, false, "find_index rejects non-function predicate")
+
+# ---------- map_arr ----------
+assert_eq(string(mz_iter.map_arr([1, 2, 3], fn(x) { return x * 2 })), string([2, 4, 6]), "map_arr transforms every element")
+assert_eq(string(mz_iter.map_arr([], fn(x) { return x })), string([]), "map_arr on empty array is empty")
+assert_eq(string(mz_iter.map_arr(["a"], fn(x) { return x + "!" })), string(["a!"]), "map_arr works on strings")
+let bad_map = mz_iter.map_arr(5, fn(x) { return x })
+assert_eq(bad_map.ok, false, "map_arr rejects non-array input")
+assert(bad_map.error.contains("map_arr"), "map_arr error names the function")
+let bad_map2 = mz_iter.map_arr([1], "nofn")
+assert_eq(bad_map2.ok, false, "map_arr rejects non-function argument")
+
+# ---------- flat_map ----------
+assert_eq(string(mz_iter.flat_map([1, 2], fn(x) { return [x, x] })), string([1, 1, 2, 2]), "flat_map concatenates returned arrays")
+assert_eq(string(mz_iter.flat_map([1], fn(x) { return [] })), string([]), "flat_map with empty arrays")
+let bad_fm = mz_iter.flat_map([1], fn(x) { return 42 })
+assert_eq(bad_fm.ok, false, "flat_map rejects closures returning non-arrays")
+assert(bad_fm.error.contains("index 0"), "flat_map error reports the offending index")
+let bad_fm2 = mz_iter.flat_map("x", fn(x) { return [x] })
+assert_eq(bad_fm2.ok, false, "flat_map rejects non-array input")
+
+# ---------- zip_with ----------
+assert_eq(string(mz_iter.zip_with([1, 2, 3], [10, 20], fn(x, y) { return x + y })), string([11, 22]), "zip_with pairs up to the shorter length")
+assert_eq(string(mz_iter.zip_with([], [1], fn(x, y) { return x + y })), string([]), "zip_with with an empty array is empty")
+let bad_zip = mz_iter.zip_with("x", [1], fn(x, y) { return x })
+assert_eq(bad_zip.ok, false, "zip_with rejects non-array first argument")
+let bad_zip2 = mz_iter.zip_with([1], "y", fn(x, y) { return x })
+assert_eq(bad_zip2.ok, false, "zip_with rejects non-array second argument")
+let bad_zip3 = mz_iter.zip_with([1], [1], "nofn")
+assert_eq(bad_zip3.ok, false, "zip_with rejects non-function combiner")
+
+# ---------- chunk_by ----------
+let chunks = mz_iter.chunk_by([1, 1, 2, 2, 3], fn(x) { return x })
+assert_eq(len(chunks), 3, "chunk_by groups consecutive equal keys")
+assert_eq(string(chunks[0]), string([1, 1]), "chunk_by first chunk")
+assert_eq(string(chunks[1]), string([2, 2]), "chunk_by second chunk")
+assert_eq(string(chunks[2]), string([3]), "chunk_by last chunk")
+let par = mz_iter.chunk_by([1, 3, 2, 4], fn(x) { return x % 2 })
+assert_eq(len(par), 2, "chunk_by with computed keys splits on key change")
+assert_eq(string(par[0]), string([1, 3]), "chunk_by computed keys first chunk")
+assert_eq(string(mz_iter.chunk_by([], fn(x) { return x })), string([]), "chunk_by on empty array is empty")
+assert_eq(len(mz_iter.chunk_by([7], fn(x) { return x })), 1, "chunk_by single element is one chunk")
+let bad_chunk = mz_iter.chunk_by("x", fn(x) { return x })
+assert_eq(bad_chunk.ok, false, "chunk_by rejects non-array input")
+let bad_chunk2 = mz_iter.chunk_by([1], "nofn")
+assert_eq(bad_chunk2.ok, false, "chunk_by rejects non-function key function")
+
+# ---------- filter_arr ----------
+assert_eq(string(mz_iter.filter_arr([1, 2, 3, 4], fn(x) { return x % 2 == 0 })), string([2, 4]), "filter_arr keeps matching elements")
+assert_eq(string(mz_iter.filter_arr([], fn(x) { return true })), string([]), "filter_arr on empty array is empty")
+let bad_filter = mz_iter.filter_arr(null, fn(x) { return true })
+assert_eq(bad_filter.ok, false, "filter_arr rejects non-array input")
+assert(bad_filter.error.contains("filter_arr"), "filter_arr error names the function")
+
+# ---------- take_while / drop_while ----------
+assert_eq(string(mz_iter.take_while([1, 2, 3, 1], fn(x) { return x < 3 })), string([1, 2]), "take_while stops at the first failure")
+assert_eq(string(mz_iter.take_while([2, 3], fn(x) { return x < 1 })), string([]), "take_while can take nothing")
+assert_eq(string(mz_iter.drop_while([1, 2, 3, 1], fn(x) { return x < 3 })), string([3, 1]), "drop_while skips the leading run")
+assert_eq(string(mz_iter.drop_while([5], fn(x) { return x < 1 })), string([5]), "drop_while with an immediate failure keeps everything")
+let bad_tw = mz_iter.take_while("x", fn(x) { return true })
+assert_eq(bad_tw.ok, false, "take_while rejects non-array input")
+let bad_dw = mz_iter.drop_while([1], 9)
+assert_eq(bad_dw.ok, false, "drop_while rejects non-function predicate")
+
+# ---------- reduce_arr ----------
+assert_eq(mz_iter.reduce_arr([1, 2, 3], fn(acc, x) { return acc + x }, 0), 6, "reduce_arr folds left with init")
+assert_eq(mz_iter.reduce_arr([], fn(acc, x) { return acc + x }, 5), 5, "reduce_arr on empty array returns init")
+assert_eq(mz_iter.reduce_arr(["a", "b"], fn(acc, x) { return acc + x }, ">"), ">ab", "reduce_arr can build strings")
+let bad_red = mz_iter.reduce_arr("x", fn(acc, x) { return acc }, 0)
+assert_eq(bad_red.ok, false, "reduce_arr rejects non-array input")
+let bad_red2 = mz_iter.reduce_arr([1], "nofn", 0)
+assert_eq(bad_red2.ok, false, "reduce_arr rejects non-function folder")
+
+echo("mz_iter: all tests passed")
